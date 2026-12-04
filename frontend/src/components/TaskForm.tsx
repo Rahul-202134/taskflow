@@ -1,5 +1,4 @@
 import { FormEvent, useState } from 'react'
-import { ApiError } from '../api/client'
 import { PRIORITIES, Priority, Status, STATUSES, STATUS_LABELS, Task, TaskInput, User } from '../api/types'
 import { Button, ErrorMessage, Field } from './ui'
 
@@ -7,7 +6,7 @@ interface Props {
   task?: Task
   users: User[]
   saving: boolean
-  error: Error | null
+  error: { message?: string; fieldErrors?: Record<string, string> } | null
   onSubmit: (input: TaskInput) => void
 }
 
@@ -24,7 +23,7 @@ export function TaskForm({ task, users, saving, error, onSubmit }: Props) {
   const [dueDate, setDueDate] = useState(task?.dueDate ?? '')
   const [assigneeId, setAssigneeId] = useState(task?.assignee ? String(task.assignee.id) : '')
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const serverErrors = error instanceof ApiError ? error.fieldErrors : {}
+  const serverErrors = error?.fieldErrors ?? {}
   const fieldError = (name: string) => errors[name] ?? serverErrors[name]
 
   const submit = (e: FormEvent) => {

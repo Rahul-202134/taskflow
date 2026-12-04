@@ -1,18 +1,19 @@
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
-import { useAuth } from './auth/AuthContext'
+import { endSession, useAppDispatch, useAppSelector } from './store'
 import { Button } from './components/ui'
 import { AuthPage } from './pages/AuthPage'
 import { BoardPage } from './pages/BoardPage'
 import { ProjectsPage } from './pages/ProjectsPage'
 
 function ProtectedLayout() {
-  const { token, signOut } = useAuth()
+  const token = useAppSelector((s) => s.auth.token)
+  const dispatch = useAppDispatch()
   if (!token) return <Navigate to="/login" replace />
   return (
     <>
       <nav>
         <strong>TaskFlow</strong>
-        <Button variant="ghost" onClick={signOut}>Log out</Button>
+        <Button variant="ghost" onClick={() => dispatch(endSession(false))}>Log out</Button>
       </nav>
       <Outlet />
     </>

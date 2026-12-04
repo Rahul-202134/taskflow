@@ -39,10 +39,10 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
 export const Loading = () => <p role="status">Loading…</p>
 export const Empty = ({ children }: { children: ReactNode }) => <p className="muted">{children}</p>
 
-export function ErrorMessage({ error, onRetry }: { error: Error; onRetry?: () => void }) {
+export function ErrorMessage({ error, onRetry }: { error: { message?: string }; onRetry?: () => void }) {
   return (
     <div className="error" role="alert">
-      {error.message}
+      {error.message ?? 'Request failed'}
       {onRetry && <Button variant="ghost" onClick={onRetry}>Retry</Button>}
     </div>
   )

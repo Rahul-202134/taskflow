@@ -24,8 +24,8 @@ Sample login (dev profile only): `demo@taskflow.dev` / `password123` (override w
 
 ## Architecture
 - Backend: controller → service → repository. Controllers speak DTOs only. Security is a stateless JWT filter. Errors share the shape `{status, message, fieldErrors}`.
-- Frontend: `api/` (fetch wrapper and endpoints), `auth/` (context), `components/`, `pages/`.
-- State: React Query for server data (caching, loading and error states, invalidation after writes); Context only for the auth token. Redux would add code without a need for it.
+- Frontend: `api/` (fetch wrapper and endpoints), `store/` (Redux), `components/`, `pages/`.
+- State: Redux Toolkit. A slice (`store/authSlice.ts`) holds the session; RTK Query (`store/apiSlice.ts`) handles server data, with caching, loading and error states, and tag-based refetching after writes. It calls the `api/` layer, so components never make requests directly.
 
 ## Patterns
 - **Strategy**: `query/TaskSorting.kt` (one ordering per sort key) and `query/TaskFilters.kt` (one predicate per filter).

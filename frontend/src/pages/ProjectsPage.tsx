@@ -1,29 +1,23 @@
 import { FormEvent, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { api } from '../api'
 import { Button, Empty, ErrorMessage, Field, Loading } from '../components/ui'
+import { useCreateProjectMutation, useProjectsQuery } from '../store/apiSlice'
 
 export function ProjectsPage() {
-  const queryClient = useQueryClient()
-  const projects = useQuery({ queryKey: ['projects'], queryFn: api.projects })
+  const projects = useProjectsQuery()
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [nameError, setNameError] = useState('')
-  const create = useMutation({
-    mutationFn: api.createProject,
-    onSuccess: () => {
-      setName('')
-      setDescription('')
-      return queryClient.invalidateQueries({ queryKey: ['projects'] })
-    },
-  })
+  const [createProject, create] = useCreateProjectMutation()
 
-  const onSubmit = (e: FormEvent) => {
+  const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!name.trim()) return setNameError('Name is required')
     setNameError('')
-    create.mutate({ name: name.trim(), description })
+    const result = await createProject({ name: name.trim(), description })
+    if ('error' in result) return
+    setName('')
+    setDescription('')
   }
 
   return (
@@ -37,9 +31,9 @@ export function ProjectsPage() {
         <Field label="Description">
           <input value={description} maxLength={2000} onChange={(e) => setDescription(e.target.value)} />
         </Field>
-        <Button type="submit" disabled={create.isPending}>{create.isPending ? 'Creating…' : 'Create project'}</Button>
+        <Button type="submit" disabled={create.isLoading}>{create.isLoading ? 'Creating…' : 'Create project'}</Button>
       </form>
-      {projects.isPending && <Loading />}
+      {projects.isLoading && <Loading />}
       {projects.error && <ErrorMessage error={projects.error} onRetry={() => projects.refetch()} />}
       {projects.data?.length === 0 && <Empty>No projects yet. Create your first one above.</Empty>}
       <ul className="list">

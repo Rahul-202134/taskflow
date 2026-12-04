@@ -1,40 +1,34 @@
 import { useCallback, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
-import { api } from '../api'
 import { PRIORITIES, Priority, Status, STATUSES, STATUS_LABELS, Task, TaskInput, TaskQuery } from '../api/types'
 import { TaskCard } from '../components/TaskCard'
 import { TaskForm } from '../components/TaskForm'
 import { Button, Empty, ErrorMessage, Loading, Modal } from '../components/ui'
+import {
+  RequestError, useDeleteTaskMutation, useSaveTaskMutation, useSetStatusMutation, useSummaryQuery, useTasksQuery, useUsersQuery,
+} from '../store/apiSlice'
 
 export function BoardPage() {
   const projectId = Number(useParams().id)
-  const queryClient = useQueryClient()
   const [query, setQuery] = useState<TaskQuery>({ sort: 'createdAt', direction: 'ASC' })
   /** undefined = closed, null = creating, Task = editing */
   const [editing, setEditing] = useState<Task | null | undefined>(undefined)
 
-  const tasks = useQuery({ queryKey: ['tasks', projectId, query], queryFn: () => api.tasks(projectId, query) })
-  const summary = useQuery({ queryKey: ['summary', projectId], queryFn: () => api.summary(projectId) })
-  const users = useQuery({ queryKey: ['users'], queryFn: api.users })
+  // currentData: never show another filter's or project's results while loading.
+  const tasks = useTasksQuery({ projectId, query })
+  const summary = useSummaryQuery(projectId)
+  const users = useUsersQuery()
+  const [saveTask, save] = useSaveTaskMutation()
+  const [setStatus, move] = useSetStatusMutation()
+  const [deleteTask, remove] = useDeleteTaskMutation()
+  const board = tasks.currentData
+  const counts = summary.currentData
+  const busy = move.isLoading || remove.isLoading
 
-  const refresh = () => Promise.all([
-    queryClient.invalidateQueries({ queryKey: ['tasks', projectId] }),
-    queryClient.invalidateQueries({ queryKey: ['summary', projectId] }),
-  ])
-
-  const save = useMutation({
-    mutationFn: (input: TaskInput) => editing ? api.updateTask(editing.id, input) : api.createTask(projectId, input),
-    onSuccess: () => {
-      setEditing(undefined)
-      return refresh()
-    },
-  })
-  const move = useMutation({
-    mutationFn: ({ id, status }: { id: number; status: Status }) => api.setStatus(id, status),
-    onSuccess: refresh,
-  })
-  const remove = useMutation({ mutationFn: api.deleteTask, onSuccess: refresh })
+  const submit = async (input: TaskInput) => {
+    const result = await saveTask({ projectId, taskId: editing?.id, input })
+    if (!('error' in result)) setEditing(undefined)
+  }
 
   const open = (task: Task | null) => {
     save.reset()
@@ -49,12 +43,12 @@ export function BoardPage() {
       <h1>Project board</h1>
 
       <section className="row summary" aria-label="Summary">
-        {summary.isPending && <Loading />}
+        {summary.isLoading && <Loading />}
         {summary.error && <ErrorMessage error={summary.error} onRetry={() => summary.refetch()} />}
-        {summary.data && (
+        {counts && (
           <>
-            {STATUSES.map((s) => <span key={s}>{STATUS_LABELS[s]}: <b>{summary.data.counts[s]}</b></span>)}
-            <span className={summary.data.overdue ? 'badge' : undefined}>Overdue: <b>{summary.data.overdue}</b></span>
+            {STATUSES.map((s) => <span key={s}>{STATUS_LABELS[s]}: <b>{counts.counts[s]}</b></span>)}
+            <span className={counts.overdue ? 'badge' : undefined}>Overdue: <b>{counts.overdue}</b></span>
           </>
         )}
       </section>
@@ -82,27 +76,27 @@ export function BoardPage() {
         <Button onClick={() => open(null)}>New task</Button>
       </div>
 
-      {users.isPending && <p className="muted">Loading assignees…</p>}
+      {users.isLoading && <p className="muted">Loading assignees…</p>}
       {users.error && <ErrorMessage error={users.error} onRetry={() => users.refetch()} />}
       {actionError && <ErrorMessage error={actionError} />}
-      {(move.isPending || remove.isPending) && <p role="status">Saving…</p>}
-      {tasks.isPending && <Loading />}
+      {busy && <p role="status">Saving…</p>}
+      {tasks.isFetching && !board && <Loading />}
       {tasks.error && <ErrorMessage error={tasks.error} onRetry={() => tasks.refetch()} />}
 
-      {tasks.data && (
+      {board && (
         <div className="board">
           {STATUSES.map((status) => {
-            const column = tasks.data.filter((t) => t.status === status)
+            const column = board.filter((t) => t.status === status)
             return (
               <section key={status} aria-label={STATUS_LABELS[status]}>
                 <h2>{STATUS_LABELS[status]}</h2>
                 {column.length === 0 && <Empty>No tasks</Empty>}
                 {column.map((task) => (
-                  <TaskCard key={task.id} task={task} busy={move.isPending || remove.isPending}
-                    onStatusChange={(next) => { remove.reset(); move.mutate({ id: task.id, status: next }) }}
+                  <TaskCard key={task.id} task={task} busy={busy}
+                    onStatusChange={(next) => { remove.reset(); void setStatus({ id: task.id, status: next }) }}
                     onEdit={() => open(task)}
                     onDelete={() => {
-                      if (window.confirm(`Delete "${task.title}"?`)) { move.reset(); remove.mutate(task.id) }
+                      if (window.confirm(`Delete "${task.title}"?`)) { move.reset(); void deleteTask(task.id) }
                     }} />
                 ))}
               </section>
@@ -113,8 +107,8 @@ export function BoardPage() {
 
       {editing !== undefined && (
         <Modal title={editing ? 'Edit task' : 'New task'} onClose={close}>
-          <TaskForm task={editing ?? undefined} users={users.data ?? []} saving={save.isPending}
-            error={save.error} onSubmit={(input) => save.mutate(input)} />
+          <TaskForm task={editing ?? undefined} users={users.data ?? []} saving={save.isLoading}
+            error={(save.error as RequestError | undefined) ?? null} onSubmit={submit} />
         </Modal>
       )}
     </main>

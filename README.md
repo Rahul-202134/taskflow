@@ -3,10 +3,18 @@
 A small task tracker: Spring Boot 3 + Kotlin API and a React 18 + TypeScript frontend.
 
 ## Run
-Needs JDK 21, Maven 3.9+ and Node 20+.
+Needs JDK 21, Maven 3.9+ and Node 20+. Use two terminals, each starting in the project root.
 
-    cd backend && mvn spring-boot:run        # http://localhost:8080
-    cd frontend && npm ci && npm run dev     # http://localhost:5173
+Backend (http://localhost:8080):
+
+    cd backend
+    mvn spring-boot:run
+
+Frontend (http://localhost:5173):
+
+    cd frontend
+    npm ci
+    npm run dev
 
 Sample login (dev profile only): `demo@taskflow.dev` / `password123` (override with `SEED_PASSWORD`).
 
@@ -18,9 +26,17 @@ Sample login (dev profile only): `demo@taskflow.dev` / `password123` (override w
 | `SPRING_PROFILES_ACTIVE` | Set to anything but `dev` to disable seeding | `dev` |
 
 ## Test
+Backend, from the project root:
 
-    cd backend && mvn test
-    cd frontend && npm test
+    cd backend
+    mvn test
+
+Frontend, from the project root:
+
+    cd frontend
+    npm test
+
+GitHub Actions runs the build and tests on every push.
 
 ## Architecture
 - Backend: controller → service → repository. Controllers speak DTOs only. Security is a stateless JWT filter. Errors share the shape `{status, message, fieldErrors}`.
@@ -33,7 +49,7 @@ Sample login (dev profile only): `demo@taskflow.dev` / `password123` (override w
 - **Repository**: Spring Data repositories with Specifications.
 
 ## Assumptions and trade-offs
-- Another user's project or task returns 404, so ids are not revealed.
+- Another user's project or task returns 404, so the API does not reveal whether it exists.
 - Added `GET /api/users` for the assignee picker. It exposes every user's name and email to any logged-in user; a real product would limit this to team members.
 - A past due date is rejected on create but allowed on update, so overdue tasks stay editable.
 - "Today" is the server's date; users in other time zones may see a difference around midnight.
@@ -45,3 +61,6 @@ Sample login (dev profile only): `demo@taskflow.dev` / `password123` (override w
 
 ## Next steps
 Flyway and PostgreSQL, Docker Compose, OpenAPI docs, project membership, activity log, tests for the pages and API client.
+
+## AI assistance
+The initial project was generated with Claude (Anthropic). I ran it locally and pushed it to GitHub.

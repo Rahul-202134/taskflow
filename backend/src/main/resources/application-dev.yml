@@ -1,0 +1,4 @@
+app:
+  seed:
+    enabled: true
+    password: ${SEED_PASSWORD:password123}

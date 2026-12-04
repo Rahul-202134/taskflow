@@ -3,9 +3,9 @@
 A small task tracker: Spring Boot 3 + Kotlin API and a React 18 + TypeScript frontend.
 
 ## Run
-Needs JDK 21 and Node 20+.
+Needs JDK 21, Maven 3.9+ and Node 20+.
 
-    cd backend && ./gradlew bootRun          # http://localhost:8080
+    cd backend && mvn spring-boot:run        # http://localhost:8080
     cd frontend && npm ci && npm run dev     # http://localhost:5173
 
 Sample login (dev profile only): `demo@taskflow.dev` / `password123` (override with `SEED_PASSWORD`).
@@ -19,7 +19,7 @@ Sample login (dev profile only): `demo@taskflow.dev` / `password123` (override w
 
 ## Test
 
-    cd backend && ./gradlew test
+    cd backend && mvn test
     cd frontend && npm test
 
 ## Architecture
